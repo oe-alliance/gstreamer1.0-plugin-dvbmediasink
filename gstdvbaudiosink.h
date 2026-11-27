@@ -117,6 +117,9 @@ struct _GstDVBAudioSink
 	GstBaseSink element;
 	guint8 aac_adts_header[7];
 	gboolean aac_adts_header_valid;
+#ifdef GTXCOMBO
+	gboolean ac4_raw;
+#endif
 
 	GstBuffer *pesheader_buffer;
 	GstBuffer *codec_data;

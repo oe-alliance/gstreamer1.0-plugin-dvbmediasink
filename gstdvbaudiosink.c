@@ -197,7 +197,13 @@ static guint gst_dvbaudiosink_signals[LAST_SIGNAL] = { 0 };
 		"rate = (int) {8000, 16000}, channels = (int) 1; "
 
 #define XRAW "audio/x-raw"
-#if defined(DREAMBOX) || defined(MAX_PCMRATE_48K)
+#ifdef GTXCOMBO
+#define PCMCAPS \
+		"audio/x-raw, " \
+		"format = (string) { "GST_AUDIO_NE(S32)", "GST_AUDIO_NE(S24)", "GST_AUDIO_NE(S16)", U8 }, " \
+		"layout = (string) interleaved, " \
+		"rate = (int) [ 1, 48000 ], " "channels = (int) [ 1, 2 ]; "
+#elif defined(DREAMBOX) || defined(MAX_PCMRATE_48K)
 #define PCMCAPS \
 		"audio/x-raw, " \
 		"format = (string) { "GST_AUDIO_NE(S32)", "GST_AUDIO_NE(S24)", "GST_AUDIO_NE(S16)", S8, "GST_AUDIO_NE(U32)", "GST_AUDIO_NE(U24)", "GST_AUDIO_NE(U16)", U8 }, " \
@@ -219,6 +225,9 @@ GST_STATIC_PAD_TEMPLATE(
 	GST_STATIC_CAPS(
 		MPEGCAPS 
 		AC3CAPS
+#ifdef GTXCOMBO
+		"audio/x-ac4; "
+#endif
 #ifdef HAVE_EAC3
 		EAC3CAPS
 #endif
@@ -499,10 +508,16 @@ static void gst_dvbaudiosink_get_property (GObject * object, guint prop_id, GVal
 			GST_OBJECT_UNLOCK(self);
 			break;
 		case PROP_SYNC:
+#ifdef GTXCOMBO
+		case PROP_SYNC_E2PLAYER:
+#endif
 			g_value_set_boolean(value, gst_base_sink_get_sync(GST_BASE_SINK(object)));
 			GST_INFO_OBJECT(self, "Requested by other element SYNC VALUE = %s", g_value_get_boolean(value) ? "TRUE" : "FALSE");
 			break;
 		case PROP_ASYNC:
+#ifdef GTXCOMBO
+		case PROP_ASYNC_E2PLAYER:
+#endif
 			g_value_set_boolean(value, gst_base_sink_is_async_enabled(GST_BASE_SINK(object)));
 			GST_INFO_OBJECT(self, "Requested by other element ASYNC VALUE = %s", g_value_get_boolean(value) ? "TRUE" : "FALSE");
 			break;
@@ -599,6 +614,9 @@ static GstCaps *gst_dvbaudiosink_get_caps(GstBaseSink *basesink, GstCaps *filter
 	GstCaps *caps = gst_caps_from_string(
 		MPEGCAPS 
 		AC3CAPS
+#ifdef GTXCOMBO
+		"audio/x-ac4; "
+#endif
 #ifdef HAVE_EAC3
 		EAC3CAPS
 #endif
@@ -642,6 +660,9 @@ static gboolean gst_dvbaudiosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 	GstStructure *structure = gst_caps_get_structure(caps, 0);
 	const char *type = gst_structure_get_name(structure);
 	t_audio_type previous_bypass = self->bypass;
+#ifdef GTXCOMBO
+	self->ac4_raw = FALSE;
+#endif
 	self->bypass = AUDIOTYPE_UNKNOWN;
 
 	self->skip = 0;
@@ -775,6 +796,14 @@ static gboolean gst_dvbaudiosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 				break;
 		}
 	}
+#ifdef GTXCOMBO
+	else if (!strcmp(type, "audio/x-ac4"))
+	{
+		/* The GTX daemon probes Dolby PES payloads for the actual codec. */
+		self->bypass = AUDIOTYPE_AC3;
+		self->ac4_raw = g_strcmp0(gst_structure_get_string(structure, "stream-format"), "raw") == 0;
+	}
+#endif
 	else if (!strcmp(type, "audio/x-ac3"))
 	{
 		GST_INFO_OBJECT(self, "MIMETYPE %s",type);
@@ -1526,6 +1555,18 @@ GstFlowReturn gst_dvbaudiosink_push_buffer(GstDVBAudioSink *self, GstBuffer *buf
 		}
 	}
 
+#ifdef GTXCOMBO
+	/* ISO BMFF carries raw AC-4 access units. Restore their sync framing
+	 * before the Dream audio device packetizes them into a TS. */
+	if (self->ac4_raw)
+	{
+		if (size == 0 || size > G_MAXUINT16 - (pes_header_len - 6) - 4)
+			goto error;
+		GST_WRITE_UINT16_BE(pes_header + pes_header_len, 0xac40);
+		GST_WRITE_UINT16_BE(pes_header + pes_header_len + 2, size);
+		pes_header_len += 4;
+	}
+#endif
 	pes_set_payload_size(size + pes_header_len - 6, pes_header);
 	if (audio_write(self, self->pesheader_buffer, 0, pes_header_len) < 0) goto error;
 	if (audio_write(self, buffer, data - original_data, data - original_data + size) < 0) goto error;

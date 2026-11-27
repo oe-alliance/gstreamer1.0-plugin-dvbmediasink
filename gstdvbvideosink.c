@@ -1187,10 +1187,16 @@ static void gst_dvbvideosink_get_property (GObject * object, guint prop_id, GVal
 	switch (prop_id)
 	{
 		case PROP_SYNC:
+#ifdef GTXCOMBO
+		case PROP_SYNC_E2PLAYER:
+#endif
 			g_value_set_boolean(value, gst_base_sink_get_sync(GST_BASE_SINK(object)));
 			GST_INFO_OBJECT(self, "Requested by other element SYNC VALUE = %s", g_value_get_boolean(value) ? "TRUE" : "FALSE");
 			break;
 		case PROP_ASYNC:
+#ifdef GTXCOMBO
+		case PROP_ASYNC_E2PLAYER:
+#endif
 			g_value_set_boolean(value, gst_base_sink_is_async_enabled(GST_BASE_SINK(object)));
 			GST_INFO_OBJECT(self, "Requested by other element ASYNC VALUE = %s", g_value_get_boolean(value) ? "TRUE" : "FALSE");
 			break;

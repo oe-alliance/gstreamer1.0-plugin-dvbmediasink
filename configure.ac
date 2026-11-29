@@ -306,8 +306,8 @@ fi
 if test "$machine" == "dreamone" -o "$machine" == "dreamtwo"; then
 	AC_DEFINE([DREAMNEXTGEN],[1],[build for the Dream decoder interface of dreamone and dreamtwo])
 fi
-if test "$machine" = "gtxcombo"; then
-	AC_DEFINE([GTXCOMBO],[1],[build for GTMedia GTX Combo])
+if test "$machine" = "gtcombo" || test "$machine" = "gtxcombo"; then
+	AC_DEFINE([GTXCOMBO],[1],[build for the GTMedia Combo decoder interface])
 	AC_DEFINE([DREAMBOX],[1])
 	AC_DEFINE([DREAMNEXTGEN],[1])
 fi

@@ -1152,7 +1152,7 @@ static void gst_dvbvideosink_class_init(GstDVBVideoSinkClass *self)
 		G_TYPE_FROM_CLASS (self),
 		G_SIGNAL_RUN_LAST | G_SIGNAL_ACTION,
 		G_STRUCT_OFFSET (GstDVBVideoSinkClass, get_decoder_time),
-		NULL, NULL, NULL, G_TYPE_INT64, 0);
+		NULL, NULL, dvbsink_marshal_INT64__VOID, G_TYPE_INT64, 0);
 
 	self->get_decoder_time = gst_dvbvideosink_get_decoder_time;
 
@@ -1161,7 +1161,7 @@ static void gst_dvbvideosink_class_init(GstDVBVideoSinkClass *self)
 		G_TYPE_FROM_CLASS (self),
 		G_SIGNAL_RUN_LAST | G_SIGNAL_ACTION,
 		G_STRUCT_OFFSET (GstDVBVideoSinkClass, get_video_codec),
-		NULL, NULL, NULL, G_TYPE_INT64, 0);
+		NULL, NULL, dvbsink_marshal_INT64__VOID, G_TYPE_INT64, 0);
 
 	self->get_video_codec = gst_dvbvideosink_get_video_codec;
 }

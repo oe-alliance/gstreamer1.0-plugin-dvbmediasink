@@ -175,7 +175,7 @@ it with `CPPFLAGS="-include $PWD/.github/ci/dvb_compat.h"` for the vendor ioctls
 play.
 
 The plugin version (`gst-inspect-1.0 dvbvideosink`) is the version of configure.ac plus the git revision of the
-source, e.g. `1.1.0+git6acafe4`; `--with-version-string=` sets it.
+source, e.g. `1.1.1+git6acafe4`; `--with-version-string=` sets it.
 
 ---
 
@@ -193,7 +193,7 @@ source, e.g. `1.1.0+git6acafe4`; `--with-version-string=` sets it.
 | `--with-h264-level41=yes\|no` | auto | the H.264 level limit to 4.1, by default on MIPS only |
 | `--with-videosink=no` | yes | audio sink only (radio boxes) |
 | `--with-audio-device=` | /dev/dvb/adapter0/audio0 | the audio decoder device |
-| `--with-version-string=` | 1.1.0+git\<revision\> | the version gst-inspect shows |
+| `--with-version-string=` | 1.1.1+git\<revision\> | the version gst-inspect shows |
 
 Machine groups (`--with-machine`): `dm*` / `dream*` Dreambox, `dreamone` / `dreamtwo` the Dream decoder
 interface of DreamNextGen, `gtcombo` / `gtxcombo` GTMedia Combo, `vu*` Vu+, `gb73*` Gigablue MIPS, HiSilicon
@@ -225,6 +225,7 @@ before / after).
 
 | Version | Changes |
 |---|---|
+| 1.1.1 | get-decoder-time and get-video-codec with their own gint64 marshaller again: GLib's generic one lost the high 32 bits on 32-bit ARM, so servicemp3 showed no progress for MP4 and other files |
 | 1.1.0 | H.264 / H.265: all parameter sets of avcC / hvcC (streams with two SPS / PPS were black), avc3, NAL lengths converted in every frame, bounds checks (an SPS length overflowed a stack buffer); the H.264 level limit on MIPS only; EOS survives a pause before the end, no stale decoder time after a seek; AAC AudioSpecificConfig parser; DTS core padding and DTS-HD passthrough, the decoder keeps running on a same-codec caps change (from the oe-alliance-core recipe patches); flv2mpeg4: no reads behind the packet or writes behind the output buffer, quantiser limits (QUANT / GQUANT 0, DQUANT outside 1..31), broken pictures dropped (from exteplayer3); configure runs with a POSIX sh; plugin version with the git revision; example recipe for current OE; CI |
 | 1.0.0 | (2015 - 2026) the multibox fork of OpenPLi's gst-1.0 dvbmediasink and the work of the images on it |
 

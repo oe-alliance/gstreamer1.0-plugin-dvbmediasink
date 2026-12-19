@@ -1,4 +1,4 @@
-AC_INIT(gst-plugin-dvbmediasink, 1.1.0, @pli4)
+AC_INIT(gst-plugin-dvbmediasink, 1.1.1, @pli4)
 
 dnl the version gst-inspect shows: the version above plus the git revision of the source
 AC_ARG_WITH(version-string,

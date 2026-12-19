@@ -382,7 +382,7 @@ static void gst_dvbaudiosink_class_init(GstDVBAudioSinkClass *self)
 		G_TYPE_FROM_CLASS(self),
 		G_SIGNAL_RUN_LAST | G_SIGNAL_ACTION,
 		G_STRUCT_OFFSET(GstDVBAudioSinkClass, get_decoder_time),
-		NULL, NULL, NULL, G_TYPE_INT64, 0);
+		NULL, NULL, dvbsink_marshal_INT64__VOID, G_TYPE_INT64, 0);
 
 	self->get_decoder_time = gst_dvbaudiosink_get_decoder_time;
 
@@ -826,6 +826,22 @@ static gboolean aac_parse_asc(const guint8 *data, gsize size, guint32 *profile, 
 	return TRUE;
 }
 
+/* The first 13 bits of an AudioSpecificConfig the parser above did not take
+ * (cut off after them): object type, rate index and channels, as 1.0 read
+ * them. For HE-AAC that rate index is the core rate the ADTS header needs;
+ * the caps often carry the doubled SBR output rate instead. */
+static gboolean aac_parse_asc_head(const guint8 *data, gsize size, guint32 *profile, guint32 *rate_idx, guint32 *channels)
+{
+	asc_reader r = { data, size, 0 };
+	guint32 aot;
+	if (!asc_bits(&r, 5, &aot) || !asc_bits(&r, 4, rate_idx) || !asc_bits(&r, 4, channels))
+		return FALSE;
+	if (aot == 0 || aot == 31 || *rate_idx > 12)
+		return FALSE;
+	*profile = (aot >= 1 && aot <= 4) ? aot - 1 : 1;
+	return TRUE;
+}
+
 static gboolean gst_dvbaudiosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 {
 	GstDVBAudioSink *self = GST_DVBAUDIOSINK(basesink);
@@ -911,6 +927,11 @@ static gboolean gst_dvbaudiosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 						if (gst_buffer_map(gst_value_get_buffer(codec_data), &ascmap, GST_MAP_READ))
 						{
 							asc_ok = aac_parse_asc(ascmap.data, ascmap.size, &profile, &rate_idx, &channels);
+							if (!asc_ok && aac_parse_asc_head(ascmap.data, ascmap.size, &profile, &rate_idx, &channels))
+							{
+								GST_WARNING_OBJECT(self, "AAC codec data of %" G_GSIZE_FORMAT " bytes cut off, header from its first 13 bits", ascmap.size);
+								asc_ok = TRUE;
+							}
 							gst_buffer_unmap(gst_value_get_buffer(codec_data), &ascmap);
 						}
 						if (!asc_ok)
@@ -1448,10 +1469,12 @@ static gboolean gst_dvbaudiosink_event(GstBaseSink *sink, GstEvent *event)
 						previous_pts = current_pts;
 						if(x < 1)
 							x++;
-						else if (previous_pts == -1)
+						else if (previous_pts == -1 && (!self->pts_written || !self->playing || self->fd < 0))
 						{
 							/* no PTS was ever written (or the sink is not playing):
-							 * there is no decoder time to wait for */
+							 * there is no decoder time to wait for. A decoder that
+							 * reports no PTS while playing (no decoder time either)
+							 * is waited for: its empty buffer ends the wait */
 							GST_INFO_OBJECT(self, "no decoder time, end");
 							break;
 						}

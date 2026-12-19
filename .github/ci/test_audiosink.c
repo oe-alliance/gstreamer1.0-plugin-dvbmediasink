@@ -56,6 +56,13 @@ int main(int argc, char **argv)
 	put(&w, 5, 5); put(&w, 6, 4); put(&w, 2, 4); put(&w, 3, 4); put(&w, 2, 5);
 	check("HE-AAC v1 explicit", w.data, (w.bits + 7) / 8, TRUE, 1, 6, 2);
 	check("HE-AAC cut after the channels", w.data, 2, FALSE, 0, 0, 0);
+	/* the fallback for such a cut ASC: the core rate from its first 13 bits, not the caps */
+	{
+		guint32 p = 99, r = 99, c = 99;
+		CHECK(aac_parse_asc_head(w.data, 2, &p, &r, &c) && p == 1 && r == 6 && c == 2,
+			"HE-AAC head: profile %u rate_idx %u channels %u, want 1 6 2", p, r, c);
+		CHECK(!aac_parse_asc_head(w.data, 1, &p, &r, &c), "HE-AAC head of 1 byte taken");
+	}
 	/* HE-AAC v2 (AOT 29), mono core */
 	memset(&w, 0, sizeof(w));
 	put(&w, 29, 5); put(&w, 6, 4); put(&w, 1, 4); put(&w, 3, 4); put(&w, 2, 5);

@@ -173,3 +173,29 @@ gboolean is_video_ready()
 	return ret;
 }
 
+void dvbsink_marshal_INT64__VOID(GClosure *closure, GValue *return_value, guint n_param_values,
+	const GValue *param_values, gpointer invocation_hint, gpointer marshal_data)
+{
+	typedef gint64 (*marshal_func)(gpointer data1, gpointer data2);
+	GCClosure *cc = (GCClosure *)closure;
+	gpointer data1, data2;
+	marshal_func callback;
+
+	(void)invocation_hint;
+	g_return_if_fail(return_value != NULL);
+	g_return_if_fail(n_param_values == 1);
+
+	if (G_CCLOSURE_SWAP_DATA(closure))
+	{
+		data1 = closure->data;
+		data2 = g_value_peek_pointer(param_values + 0);
+	}
+	else
+	{
+		data1 = g_value_peek_pointer(param_values + 0);
+		data2 = closure->data;
+	}
+	callback = (marshal_func)(marshal_data ? marshal_data : cc->callback);
+	g_value_set_int64(return_value, callback(data1, data2));
+}
+

@@ -43,4 +43,11 @@ gboolean get_dts_downmix_setting();
 gboolean get_ac3_downmix_setting();
 gboolean get_downmix_ready();
 gboolean is_video_ready();
+
+/* gint64 (*)(instance): the action signals get-decoder-time and get-video-codec.
+ * GLib's generic marshaller keeps only the low 32 bits of a gint64 return value
+ * on 32-bit ARM (an idle sink answered 0xffffffff instead of -1), so they get
+ * this one, the code glib-genmarshal made for them. */
+void dvbsink_marshal_INT64__VOID(GClosure *closure, GValue *return_value, guint n_param_values,
+	const GValue *param_values, gpointer invocation_hint, gpointer marshal_data);
 #endif

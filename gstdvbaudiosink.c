@@ -1469,10 +1469,12 @@ static gboolean gst_dvbaudiosink_event(GstBaseSink *sink, GstEvent *event)
 						previous_pts = current_pts;
 						if(x < 1)
 							x++;
-						else if (previous_pts == -1)
+						else if (previous_pts == -1 && (!self->pts_written || !self->playing || self->fd < 0))
 						{
 							/* no PTS was ever written (or the sink is not playing):
-							 * there is no decoder time to wait for */
+							 * there is no decoder time to wait for. A decoder that
+							 * reports no PTS while playing (no decoder time either)
+							 * is waited for: its empty buffer ends the wait */
 							GST_INFO_OBJECT(self, "no decoder time, end");
 							break;
 						}

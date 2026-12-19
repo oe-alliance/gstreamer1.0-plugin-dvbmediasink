@@ -1328,6 +1328,10 @@ static gint64 gst_dvbvideosink_get_decoder_time(GstDVBVideoSink *self)
 	{
 		cur = self->lastpts;
 	}
+	/* no PTS yet (right after a seek or a flush): say so instead of reporting
+	 * position zero, so the caller takes the position from elsewhere */
+	if (!cur)
+		return GST_CLOCK_TIME_NONE;
 #ifdef DREAMNEXTGEN
 	/* the position in the stream, not the scaled PTS of a trick mode; the
 	 * picture of before the seek has none in it */
@@ -1601,10 +1605,17 @@ static gboolean gst_dvbvideosink_event(GstBaseSink *sink, GstEvent *event)
 						previous_pts = current_pts;
 						if(x < 1)
 							x++;
-						else if (previous_pts == -1)
+						else if (previous_pts == -1
+#ifndef DREAMNEXTGEN
+							&& (!self->pts_written || !self->playing || self->fd < 0)
+#endif
+							)
 						{
 							/* no PTS was ever written (or the sink is not playing):
-							 * there is no decoder time to wait for */
+							 * there is no decoder time to wait for. A decoder that
+							 * has no PTS yet while playing is waited for: its empty
+							 * buffer ends the wait. The Dream decoders report no
+							 * empty buffer, there a missing time ends it */
 							GST_INFO_OBJECT(self, "no decoder time, end");
 							break;
 						}

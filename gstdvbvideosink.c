@@ -70,6 +70,7 @@
 
 #include <gst/gst.h>
 #include <gst/base/gstbasesink.h>
+#include <gst/video/video.h>
 
 #include "common.h"
 #include "gstdvbvideosink.h"
@@ -2271,6 +2272,46 @@ error:
 	}
 }
 
+/*
+ * The transfer of the video (SDR, HDR10/PQ, HLG) as the caps give it, from
+ * the container or the parser, to the decoder where it takes it: a VP9
+ * stream does not carry it, and without it HDR10 went out as SDR. The
+ * decoder takes it only where the stream itself does not signal one.
+ */
+static void gst_dvbvideosink_set_transfer(GstDVBVideoSink *self, GstStructure *structure)
+{
+	const gchar *colorimetry = gst_structure_get_string(structure, "colorimetry");
+	const char *transfer = "unknown";
+	GstVideoColorimetry cinfo;
+	int fd;
+
+	if (colorimetry && gst_video_colorimetry_from_string(&cinfo, colorimetry))
+	{
+		switch (cinfo.transfer)
+		{
+			case GST_VIDEO_TRANSFER_UNKNOWN:
+				break;
+			case GST_VIDEO_TRANSFER_SMPTE2084:
+				transfer = "pq";
+				break;
+			case GST_VIDEO_TRANSFER_ARIB_STD_B67:
+				transfer = "hlg";
+				break;
+			default:
+				transfer = "sdr";
+				break;
+		}
+	}
+	fd = open("/proc/stb/vmpeg/0/transfer", O_WRONLY);
+	if (fd < 0)
+		return;
+	if (write(fd, transfer, strlen(transfer)) < 0)
+		GST_WARNING_OBJECT(self, "cannot set the transfer %s", transfer);
+	else
+		GST_INFO_OBJECT(self, "transfer %s", transfer);
+	close(fd);
+}
+
 static gboolean gst_dvbvideosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 {
 	GstDVBVideoSink *self = GST_DVBVIDEOSINK (basesink);
@@ -2289,6 +2330,8 @@ static gboolean gst_dvbvideosink_set_caps(GstBaseSink *basesink, GstCaps *caps)
 	}
 
 	GST_DEBUG_OBJECT(self, "set_caps %" GST_PTR_FORMAT, caps);
+
+	gst_dvbvideosink_set_transfer(self, structure);
 
 	if (!strcmp (mimetype, "video/mpeg"))
 	{
